@@ -531,6 +531,11 @@ dialog .voice-privacy summary{cursor:pointer;color:#fff0fa;font-size:13px;font-w
 @media(max-width:630px){.world-render{object-position:56% center}.world-winter .world-render{object-position:59% center}.world-sky .world-render{object-position:65% center}.world-meadow .world-render{object-position:65% center}.world-habit>span{width:32px;height:32px}.world-habit small{font-size:9px;padding:3px 4px}.living-world{min-height:270px}.world-vignette{background:linear-gradient(180deg,#071324bd 0%,#09182f47 31%,transparent 46%,#0713249c 100%)}}
 @media(prefers-reduced-motion:reduce){.world-render,.world-light-particles i{animation:none!important}}
 
+/* Calendar events: drag horizontally between dates, or click to edit. */
+.agenda-event{cursor:grab;touch-action:none;user-select:none}
+.agenda-event.is-dragging{opacity:.30!important;cursor:grabbing}
+.agenda-day.calendar-drop-target .agenda-lines{outline:2px solid #f5c2e9;outline-offset:-2px;box-shadow:inset 0 0 22px #efb4e52f}
+.calendar-drag-ghost{position:fixed!important;z-index:2147483645!important;pointer-events:none!important;margin:0!important;transform:scale(1.035);box-shadow:0 12px 24px #09020aaa!important;cursor:grabbing!important;opacity:.97!important}
 </style></head>
 <body><div class="shell"><aside class="sidebar"><div class="brand"><div class="mark" aria-hidden="true">✦</div><div>Мой год<small>Планер · 2027</small></div></div><nav id="nav" class="nav" aria-label="Разделы"></nav><div class="theme-switch" role="group" aria-label="Цвет планера"><span class="theme-label">Цвет планера</span><div class="theme-options"><button type="button" class="theme-choice" data-theme-choice="pink" aria-label="Розовая тема" title="Розовая тема" aria-pressed="true"><i></i></button><button type="button" class="theme-choice" data-theme-choice="purple" aria-label="Фиолетовая тема" title="Фиолетовая тема" aria-pressed="false"><i></i></button><button type="button" class="theme-choice" data-theme-choice="black" aria-label="Графитовая тема" title="Графитовая тема" aria-pressed="false"><i></i></button></div></div><div class="privacy tiny">✧ Только на этом устройстве<br>Данные хранятся в браузере</div></aside><main id="app" class="main"></main></div>
 <dialog id="dialog" aria-labelledby="modalTitle"></dialog><div class="notice" id="notice" role="status" aria-live="polite"></div><input hidden id="importer" type="file" accept=".json,application/json">
@@ -1056,7 +1061,7 @@ function weekPage(){
  const sv=ds.map(d=>data.days[d]?.sleep),wv=ds.map(d=>data.days[d]?.water?.reduce((a,b)=>a+b,0)),ev=ds.map(d=>data.days[d]?.mood),mv=ds.map(d=>data.days[d]?.steps),rv=ds.map(d=>data.days[d]?.reading);
  const pick=(k,goal)=>chart(k,goal,Math.max(1,...goal.filter(Number.isFinite)));
  const med=[['Движение',mv.some(n=>n>=data.profile.steps)],['Чтение',rv.some(n=>n>=data.profile.reading)],['Сон',sv.some(n=>n>=data.profile.sleep)],['Неделя',ds.every(d=>data.days[d]?.mood)]];
- return weekly()+weekTasksTile(ds)+'<section class="tile agenda"><div class="tile-head"><h2>Календарь недели</h2>'+btn('+ Событие','event')+'</div><div class="agenda-scroll"><div class="agenda-grid" style="--hours:'+ht+'"><div class="hour-col"><b>Время</b><div class="agenda-lines">'+Array.from({length:ht},(_,i)=>'<small>'+pad(mn+i)+':00</small>').join('')+'</div></div>'+ds.map(d=>'<div class="agenda-day"><b>'+esc(dayFmt(d,true))+'</b><div class="agenda-lines">'+entriesByDay(d).map(e=>{
+ return weekly()+weekTasksTile(ds)+'<section class="tile agenda"><div class="tile-head"><h2>Календарь недели</h2>'+btn('+ Событие','event')+'</div><p class="meta">Перетащите событие на другой день этой недели или нажмите на него, чтобы изменить дату и время.</p><div class="agenda-scroll"><div class="agenda-grid" style="--hours:'+ht+'"><div class="hour-col"><b>Время</b><div class="agenda-lines">'+Array.from({length:ht},(_,i)=>'<small>'+pad(mn+i)+':00</small>').join('')+'</div></div>'+ds.map(d=>'<div class="agenda-day" data-calendar-day="'+esc(d)+'"><b>'+esc(dayFmt(d,true))+'</b><div class="agenda-lines">'+entriesByDay(d).map(e=>{
  const start=(minutes(e.time)-mn*60)/(ht*60)*100, size=Math.min(100-start,e.length/(ht*60)*100);
  return btn(esc(e.time)+' '+esc(e.title),'event','agenda-event kind-'+({'Личное':'personal','Работа':'work','Движение':'move'}[e.kind]),'data-id="'+esc(e.id)+'" style="--start:'+start+'%;--size:'+size+'%" aria-label="'+esc(e.time+' '+e.title)+'"');
  }).join('')+'</div></div>').join('')+'</div></div></section><section class="tile agenda"><h2>Динамика недели</h2><div class="chart-row">'+pick('Сон',sv)+pick('Вода',wv)+pick('Шаги',mv)+pick('Чтение',rv)+chart('Настроение',ev,5)+'</div><h3>Медали недели</h3><div class="split">'+med.map(([k,on])=>'<span class="badge '+(on?'ok':'')+'">'+(on?'✓ ':'')+k+'</span>').join('')+'</div></section>';
@@ -1429,5 +1434,74 @@ document.addEventListener('submit',e=>{
  if(e.target.id==='weekForm')change(()=>{data.weeks[monday(date)]={focus:tx(p.focus,1500),wins:tx(p.wins,2000),change:tx(p.change,2000)}},'Итоги недели сохранены.');
  if(e.target.id==='profileForm')change(()=>{data.profile={...data.profile,name:tx(p.name,50),intention:tx(p.intention,280),steps:Math.round(cap(p.steps,100000,1)),sleep:cap(p.sleep,24,.25),reading:Math.round(cap(p.reading,2000,1))}},'Настройки сохранены.');
 });
+// Move a calendar event within the visible week, preserving its other fields.
+// Track only real pointer motion beyond the threshold, leaving keyboard and click editing intact.
+function moveCalendarEvent(id,dest){
+ const event=data.events.find(x=>x.id===id);
+ if(!event||view!=='week'||!isDay(dest)||!weekDays(date).includes(dest)||dest===event.date)return false;
+ const scroll=window.scrollY;
+ change(()=>{event.date=dest},'Событие перенесено.');
+ window.scrollTo(0,scroll);
+ return true;
+}
+let calendarDrag=null,suppressAgendaClick=0;
+function clearCalendarDrag(){
+ if(!calendarDrag)return;
+ calendarDrag.el.classList.remove('is-dragging');
+ calendarDrag.ghost?.remove();
+ document.querySelectorAll('.calendar-drop-target').forEach(n=>n.classList.remove('calendar-drop-target'));
+ calendarDrag=null;
+}
+function calendarTarget(e){
+ const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.agenda-day[data-calendar-day]');
+ return target&&target.closest('.agenda-grid')===calendarDrag?.grid?target:null;
+}
+document.addEventListener('pointerdown',e=>{
+ const el=e.target.closest('.agenda-event[data-id]');
+ if(!el||e.button!==0||e.isPrimary===false||view!=='week')return;
+ if(calendarDrag)return;
+ const event=data.events.find(x=>x.id===el.dataset.id);
+ if(!event)return;
+ // A new intentional pointer press should not be swallowed by the previous drag.
+ suppressAgendaClick=0;
+ const r=el.getBoundingClientRect();
+ calendarDrag={el,id:event.id,grid:el.closest('.agenda-grid'),pointer:e.pointerId,x:e.clientX,y:e.clientY,dx:e.clientX-r.left,dy:e.clientY-r.top,w:r.width,h:r.height,dragged:false};
+},true);
+document.addEventListener('pointermove',e=>{
+ const d=calendarDrag;
+ if(!d||d.pointer!==e.pointerId)return;
+ if(!d.dragged&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<6)return;
+ if(!d.dragged){
+  d.dragged=true;d.el.classList.add('is-dragging');d.ghost=d.el.cloneNode(true);
+  d.ghost.classList.remove('is-dragging');d.ghost.classList.add('calendar-drag-ghost');
+  d.ghost.removeAttribute('data-action');d.ghost.removeAttribute('data-id');d.ghost.setAttribute('aria-hidden','true');d.ghost.tabIndex=-1;
+  d.ghost.style.cssText+=';position:fixed!important;top:0!important;left:0!important;width:'+d.w+'px!important;height:'+d.h+'px!important;right:auto!important;bottom:auto!important;pointer-events:none!important;';
+  document.body.appendChild(d.ghost);
+ }
+ e.preventDefault();
+ d.ghost.style.setProperty('left',(e.clientX-d.dx)+'px','important');
+ d.ghost.style.setProperty('top',(e.clientY-d.dy)+'px','important');
+ const target=calendarTarget(e);
+ document.querySelectorAll('.calendar-drop-target').forEach(n=>n.classList.remove('calendar-drop-target'));
+ if(target)target.classList.add('calendar-drop-target');
+},true);
+document.addEventListener('pointerup',e=>{
+ const d=calendarDrag;if(!d||d.pointer!==e.pointerId)return;
+ if(!d.dragged){clearCalendarDrag();return}
+ e.preventDefault();e.stopImmediatePropagation();
+ suppressAgendaClick=Date.now()+500;
+ const dest=calendarTarget(e)?.dataset.calendarDay,id=d.id;
+ clearCalendarDrag();
+ moveCalendarEvent(id,dest);
+},true);
+function cancelCalendarDrag(){
+ if(calendarDrag?.dragged)suppressAgendaClick=Date.now()+500;
+ clearCalendarDrag();
+}
+document.addEventListener('pointercancel',e=>{if(calendarDrag?.pointer===e.pointerId)cancelCalendarDrag()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&calendarDrag){e.preventDefault();cancelCalendarDrag()}},true);
+window.addEventListener('blur',cancelCalendarDrag);
+document.addEventListener('click',e=>{if(e.detail>0&&Date.now()<suppressAgendaClick&&e.target.closest('.agenda-grid')){e.preventDefault();e.stopImmediatePropagation()}},true);
+
 render();
 </script></body></html>

@@ -89,6 +89,25 @@ assert.doesNotMatch(p.html(),/Привет, Саша|Демонстрация/);
 assert.equal(p.eval('data.profile.modules.length'),5);
 assert.doesNotMatch(p.eval('suppTile()'),/Следующая карточка/);
 
+// Calendar movement changes only the date, stays within the visible week,
+// and persists exclusively to the matching demo or personal storage key.
+const cal=run('?demo=1',{});
+cal.eval("view='week';render()");
+assert.match(cal.html(),/data-calendar-day="2026-12-09"/);
+const eventJSON=cal.eval("JSON.stringify(data.events.find(e=>e.id==='demo-event-1'))");
+const event=JSON.parse(eventJSON);
+assert.equal(event.date,'2026-12-09');
+assert.equal(cal.eval("moveCalendarEvent('demo-event-1','2026-12-09')"),false);
+assert.equal(cal.eval("moveCalendarEvent('demo-event-1','2026-12-30')"),false);
+assert.equal(cal.eval("moveCalendarEvent('demo-event-1','2026-02-31')"),false);
+assert.equal(cal.eval("moveCalendarEvent('missing','2026-12-10')"),false);
+assert.equal(cal.eval("moveCalendarEvent('demo-event-1','2026-12-10')"),true);
+assert.deepEqual(JSON.parse(cal.eval("JSON.stringify(data.events.find(e=>e.id==='demo-event-1'))")),{...event,date:'2026-12-10'});
+assert.equal(cal.writes.at(-1)[0],demoKey);
+const calReload=run('?demo=1',{[demoKey]:cal.writes.at(-1)[1]});
+assert.equal(calReload.eval("data.events.find(e=>e.id==='demo-event-1').date"),'2026-12-10');
+assert.equal(calReload.eval("moveCalendarEvent('demo-event-1','2026-12-11')"),false);
+
 // Fresh personal mode never imports the demo or writes a personal state on load.
 const fresh=run('',{});
 assert.match(fresh.html(),/Мой год/);
