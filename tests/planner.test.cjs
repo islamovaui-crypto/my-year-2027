@@ -11,7 +11,7 @@ function run(search, saved) {
     document: {
       documentElement: el(),
       querySelector(k) {
-        if (k === '#suppDeck' || k === '.metric-water' || k === '#dayRingsContent') return null;
+        if (k === '#suppDeck' || k === '.metric-water' || k === '#dayRingsContent' || k === '.swim-layer') return null;
         if (!m.has(k)) m.set(k, el());
         return m.get(k);
       },
@@ -24,7 +24,7 @@ function run(search, saved) {
       getItem(k) { reads.push(k); return saved?.[k] ?? null; },
       setItem(k, v) { writes.push([k, v]); }
     },
-    URLSearchParams, Intl, crypto, setTimeout, clearTimeout, queueMicrotask, console
+    URLSearchParams, Intl, crypto, setTimeout, clearTimeout, queueMicrotask, cancelAnimationFrame() {}, console
   };
   vm.createContext(sandbox);
   vm.runInContext(js, sandbox);
@@ -60,6 +60,7 @@ for(const scene of ['winter','meadow','sky','pond','reef','none']){
   d.eval(`data.profile.scene='${scene}';render();save()`);
   assert.match(d.html(),scene==='none'?/compact-hero/:new RegExp('world-'+scene));
   assert.equal(d.writes.at(-1)[0],demoKey);
+  if(scene==='pond') assert.match(d.html(),/swim-layer/);
 }
 d.eval("data.profile.scene='winter';render()");
 const before=d.eval("current().water.length");
@@ -101,3 +102,5 @@ assert.equal(p.eval("normalize({version:1,profile:{scene:'pond',rhythm:'Акти
 assert.equal(p.eval("normalize({version:1,profile:{scene:'bad'}}).profile.scene"),'winter');
 assert.equal(p.eval("normalize({version:1,days:{'2027-01-01':{water:[250,123],foodChecks:['veg','bad']}}}).days['2027-01-01'].water.length"),1);
 console.log('PASS: personal data migration and isolated demo, calendar, all six scenes, habit and water controls, new blocks, local task parser, validation');
+
+for (const name of ['pond-clear','koi1','koi2']) assert.ok(fs.statSync('worlds-3d/'+name+'.webp').size > 1000);

@@ -513,6 +513,7 @@ dialog .voice-privacy summary{cursor:pointer;color:#fff0fa;font-size:13px;font-w
 
 /* High-resolution 3D-rendered scene art. Fine particles are real CSS animations,
    habit lights remain interactive; original vector layer is only a load fallback. */
+.swim-layer{position:absolute;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none;filter:saturate(.88) contrast(.96)}
 .world-render{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 56%;z-index:-3;animation:world-camera 22s ease-in-out infinite alternate;transform:scale(1.035);filter:saturate(1.08) contrast(1.04)}
 .world-art{z-index:-4}.world-light-particles{position:absolute;inset:0;pointer-events:none;z-index:-2;overflow:hidden}.world-light-particles i{position:absolute;left:var(--x);top:var(--y);height:var(--s);width:var(--s);border-radius:50%;background:#fff7d9;box-shadow:0 0 7px #fff2b0;opacity:.7;animation:float-light 8s linear infinite;animation-delay:var(--delay)}.world-winter .world-light-particles i{background:#e8f4ff;box-shadow:0 0 5px #fff;animation:float-snow 14s linear infinite;animation-delay:var(--delay)}.world-pond .world-light-particles i,.world-reef .world-light-particles i{background:#c9f8ff66;border:1px solid #e6fcff9c;animation:float-bubble 12s linear infinite;animation-delay:var(--delay)}
 @keyframes world-camera{from{transform:scale(1.025) translate3d(-.3%,0,0)}to{transform:scale(1.10) translate3d(.7%,-.7%,0)}}@keyframes float-light{0%,100%{opacity:.08;translate:0 0}50%{opacity:.85;translate:var(--drift) -12px}}@keyframes float-snow{0%{translate:0 -300px;opacity:.2}40%{opacity:.9}100%{translate:var(--drift) 300px;opacity:.1}}@keyframes float-bubble{0%{translate:0 140px;opacity:0}25%{opacity:.65}100%{translate:var(--drift) -220px;opacity:.1}}
@@ -905,7 +906,7 @@ function worldHero(say,mode,medals,habits){
  const kind=known(data.profile.scene,Object.keys(sceneNames),'winter'),done=habits.filter(h=>h.history.includes(date)).length;
  const controls=habits.slice(0,12).map((h,i)=>{const yes=h.history.includes(date),icon=kind==='winter'?'✧':kind==='sky'?'✦':kind==='pond'?'❀':kind==='reef'?'◉':'✿';return '<button class="world-habit '+(yes?'bloomed':'')+'" type="button" data-action="sceneHabit" data-id="'+esc(h.id)+'" aria-label="'+esc(h.title)+(yes?', отмечено':', не отмечено')+'" aria-pressed="'+yes+'" title="'+esc(h.title)+'"><span>'+sceneHabitGlyph(kind,yes)+'</span><small>'+esc(h.title)+'</small></button>'}).join('');
  if(kind==='none')return '<section class="hero compact-hero"><div class="hero-content"><p class="eyebrow">Личный планер · 2027</p><h1>'+say+'<em>.</em></h1><p>'+esc(data.profile.intention||data.profile.rhythm)+'</p>'+btn('Выбрать пейзаж','scenePicker','subtle')+'</div><div class="hero-medal"><b>'+medals+'</b><small>дн. с целью</small></div></section>';
- return '<section class="living-world world-'+kind+'">'+worldArt(kind)+'<img class="world-render" src="./worlds-3d/'+kind+'.webp" alt="" aria-hidden="true" loading="eager" decoding="async"><div class="world-light-particles" aria-hidden="true">'+Array.from({length:kind==='winter'?28:kind==='pond'||kind==='reef'?16:12},(_,i)=>'<i style="--x:'+Math.round(seed(i,21)*100)+'%;--y:'+Math.round(seed(i,17)*100)+'%;--s:'+(1+seed(i,12)*3).toFixed(1)+'px;--delay:-'+(seed(i,13)*20).toFixed(1)+'s;--drift:'+Math.round(seed(i,14)*45-22)+'px"></i>').join('')+'</div><div class="world-vignette"></div><div class="world-heading"><div><p class="eyebrow">Мой год · 2027</p><h1>'+say+'<em>.</em></h1><p>'+esc(dayFmt(date))+' · '+done+' из '+habits.length+' привычек</p></div><div>'+btn('✧ Пейзаж','scenePicker','world-change')+'</div></div><div class="world-habits" aria-label="Привычки в живом мире">'+(controls||'<span>Добавьте привычку, чтобы ваш мир ожил.</span>')+'</div><span class="world-caption">'+sceneNames[kind]+'</span></section>';
+ return '<section class="living-world world-'+kind+'">'+worldArt(kind)+'<img class="world-render" src="./worlds-3d/'+(kind==='pond'?'pond-clear':kind)+'.webp" alt="" aria-hidden="true" loading="eager" decoding="async">'+(kind==='pond'?'<canvas class="swim-layer" aria-hidden="true"></canvas>':'')+'<div class="world-light-particles" aria-hidden="true">'+Array.from({length:kind==='winter'?28:kind==='pond'||kind==='reef'?16:12},(_,i)=>'<i style="--x:'+Math.round(seed(i,21)*100)+'%;--y:'+Math.round(seed(i,17)*100)+'%;--s:'+(1+seed(i,12)*3).toFixed(1)+'px;--delay:-'+(seed(i,13)*20).toFixed(1)+'s;--drift:'+Math.round(seed(i,14)*45-22)+'px"></i>').join('')+'</div><div class="world-vignette"></div><div class="world-heading"><div><p class="eyebrow">Мой год · 2027</p><h1>'+say+'<em>.</em></h1><p>'+esc(dayFmt(date))+' · '+done+' из '+habits.length+' привычек</p></div><div>'+btn('✧ Пейзаж','scenePicker','world-change')+'</div></div><div class="world-habits" aria-label="Привычки в живом мире">'+(controls||'<span>Добавьте привычку, чтобы ваш мир ожил.</span>')+'</div><span class="world-caption">'+sceneNames[kind]+'</span></section>';
 }
 function scenePicker(){
  const opts=Object.entries(sceneNames).map(([k,n])=>'<label class="scene-choice"><input type="radio" name="scene" value="'+k+'" '+(data.profile.scene===k?'checked':'')+'><span class="scene-thumb scene-thumb-'+k+'">'+({winter:'❄',meadow:'✿',sky:'✦',pond:'❀',reef:'◉',none:'◇'}[k])+'</span><small>'+n+'</small></label>').join('');
@@ -1212,6 +1213,47 @@ function finishRead(e,cancel){
 }
 
 const pages={today:['⌂','Сегодня'],week:['▦','Неделя'],notes:['≡','Заметки'],coach:['○','Коучи'],edit:['✎','Настроить'],goals:['◎','Цели'],settings:['◇','Я']};
+// Fish only decorate the pond; all controls remain independent of the canvas.
+let swimRAF=0,swimResize=null,swimImages=null;
+function initPondSwim(){
+ cancelAnimationFrame(swimRAF);swimResize?.disconnect();swimResize=null;
+ const c=document.querySelector('.swim-layer');if(!c)return;
+ const ctx=c.getContext('2d');if(!ctx)return;
+ if(!swimImages){swimImages=['koi1','koi2'].map(n=>{const im=new Image();im.src='./worlds-3d/'+n+'.webp';return im})}
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let w=0,h=0,ratio=1,last=-100,frame=0;
+ function resize(){const r=c.getBoundingClientRect();w=Math.round(r.width);h=Math.round(r.height);ratio=Math.min(devicePixelRatio||1,1.5);c.width=Math.max(1,Math.round(w*ratio));c.height=Math.max(1,Math.round(h*ratio));ctx.setTransform(ratio,0,0,ratio,0,0);draw(reduced?0:performance.now())}
+ const shoal=[
+ {im:0,cx:.45,cy:.57,rx:.25,ry:.20,phase:.2,speed:.00025,scale:1.04,depth:.91},
+ {im:1,cx:.53,cy:.59,rx:.25,ry:.19,phase:2.2,speed:-.00022,scale:.90,depth:.87},
+ {im:0,cx:.52,cy:.49,rx:.20,ry:.17,phase:4.7,speed:.00024,scale:.68,depth:.81},
+ {im:1,cx:.49,cy:.64,rx:.30,ry:.15,phase:3.3,speed:.00020,scale:.75,depth:.85}
+ ];
+ function draw(t){
+  if(!w||!h)return;
+  ctx.clearRect(0,0,w,h);
+  for(const f of shoal){
+   const im=swimImages[f.im];if(!im.complete||!im.naturalWidth)continue;
+   const a=t*f.speed+f.phase,b=a*.99+.3;
+   const x=(f.cx+f.rx*Math.cos(a))*w,y=(f.cy+f.ry*Math.sin(b))*h;
+   const dx=-f.rx*Math.sin(a)*w*Math.sign(f.speed),dy=f.ry*Math.cos(b)*h*Math.sign(f.speed);
+   const length=Math.max(74,Math.min(w*.22,145,h*.44))*f.scale,thick=length*im.naturalHeight/im.naturalWidth;
+   ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(dy,dx));ctx.globalAlpha=f.depth;
+   ctx.shadowColor='rgba(2,31,34,.36)';ctx.shadowBlur=3;ctx.shadowOffsetY=3;
+   const n=20,sw=im.naturalWidth/n,dw=length/n;
+   for(let j=0;j<n;j++){
+    const u=j/(n-1),tail=(1-u)**1.5;
+    const wag=Math.sin(t*.0048+j*.36+f.phase)*length*.047*tail;
+    ctx.drawImage(im,j*sw,0,sw,im.naturalHeight,-length/2+j*dw,-thick/2+wag,dw+.45,thick);
+   }
+   ctx.restore();
+  }
+  c.dataset.swimFrame=String(++frame);
+ }
+ function tick(t){if(!c.isConnected)return;if(!document.hidden&&t-last>=32){last=t;draw(t)}swimRAF=requestAnimationFrame(tick)}
+ swimResize=new ResizeObserver(resize);swimResize.observe(c);resize();
+ if(reduced){for(const im of swimImages)if(!im.complete)im.addEventListener('load',()=>{if(c.isConnected)draw(0)},{once:true})}else swimRAF=requestAnimationFrame(tick);
+}
 function render(){
  if(breathTimer)stopBreath();
  extras(data);
@@ -1220,7 +1262,7 @@ function render(){
  const entering=displayedView!==view;displayedView=view;$('#app').dataset.panel=view;
  const mode=demo?'<aside class="demo-bar"><div><b>Демо</b><span> · 1–14 декабря 2026. Вымышленные данные.</span></div><div class="split demo-dates">'+btn('1 декабря','openDay','subtle','data-id="2026-12-01"')+btn('14 декабря','openDay','subtle','data-id="2026-12-14"')+'<a class="mode-link" href="?demo=0">Мой планер</a></div></aside>':(view==='today'?'<div class="demo-open"><a class="mode-link" href="?demo=1">Открыть демо</a></div>':'');
  $('#app').innerHTML=mode+`<div class="topbar"><p class="eyebrow">✦ &nbsp; Пространство для важного</p><div class="day-picker" ${['goals','settings','edit','coach'].includes(view)?'hidden':''}>${btn('‹','prevDay','square subtle','aria-label="Предыдущий день"')}<input type="date" id="day" aria-label="Выбранная дата" min="2000-01-01" max="2100-12-31" value="${date}">${btn('›','nextDay','square subtle','aria-label="Следующий день"')}</div></div>`+'<div class="panel-content'+(entering?' panel-enter':'')+'">'+panel+'</div>';
- initDeck();
+ initDeck();initPondSwim();
 }
 const dialog=$('#dialog');
 function go(v){if(breathTimer)stopBreath();view=v;render();window.scrollTo(0,0)}
