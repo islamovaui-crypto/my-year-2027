@@ -63,6 +63,17 @@ for(const scene of ['winter','meadow','sky','pond','reef','none']){
   if(scene==='pond') assert.match(d.html(),/swim-layer/);
 }
 d.eval("data.profile.scene='winter';render()");
+// Energy Morph derives all three views from existing local data.
+assert.match(d.html(), /data-energy-morph="day"/);
+assert.equal(d.eval("morphStats().week.days.length"),7);
+assert.equal(d.eval("morphStats().goals.total"),d.eval("data.goals.length"));
+assert.equal(d.eval("morphStats().day.water.done"),d.eval("current().water.reduce((a,b)=>a+b,0)"));
+d.click("morphMode","week"); d.eval("render()");
+assert.match(d.html(), /data-energy-morph="week"/);
+d.click("morphMode","goals"); d.eval("render()");
+assert.match(d.html(), /data-energy-morph="goals"/);
+d.click("morphMode","day"); d.eval("render()");
+assert.match(d.html(), /data-energy-morph="day"/);
 const before=d.eval("current().water.length");
 d.eval("updateWater('waterGlass')");
 assert.equal(d.eval("current().water.length"),before+1);
